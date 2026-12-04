@@ -215,3 +215,19 @@ def test_command_counts_successful_overwrites(monkeypatch, post, tmp_path):
     result = CliRunner().invoke(cli.app, ["export-full-posts", "--count", "2", "--out", str(tmp_path)])
     assert result.exit_code == 0, result.output
     assert "Exported 2 post(s); 1 overwritten; 0 failed." in result.stdout
+
+
+def test_bookmark_backup_keeps_images_but_markdown_has_clean_link(post, tmp_path):
+    post = replace(post, feature_image=None, html='''
+    <figure class="kg-card kg-bookmark-card">
+    <a class="kg-bookmark-container" href="https://theobleak.bandcamp.com/track/finest-work">
+    <div class="kg-bookmark-title">Finest Work, by Theo Bleak</div>
+    <img class="kg-bookmark-icon" src="/icon.jpg"><img src="/thumbnail.jpg">
+    </a></figure>''')
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(
+        200, headers={"Content-Type": "image/jpeg"}, content=b"image"))) as client:
+        result = export_post(post, tmp_path, client)
+    text = (result.path / "post.md").read_text()
+    assert '[Finest Work, by Theo Bleak](<https://theobleak.bandcamp.com/track/finest-work>)' in text
+    assert '![' not in text
+    assert len(list((result.path / "images").iterdir())) == 2

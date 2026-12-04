@@ -86,11 +86,34 @@ def render_html_children(node: HtmlNode) -> str:
     return "".join(render_html_node(child) for child in node.children)
 
 
+def find_class(node: HtmlNode, class_name: str) -> HtmlNode | None:
+    if class_name in node.attrs.get("class", "").split():
+        return node
+    for child in node.children:
+        if isinstance(child, HtmlNode):
+            match = find_class(child, class_name)
+            if match is not None:
+                return match
+    return None
+
+
+def node_text(node: HtmlNode) -> str:
+    return "".join(child if isinstance(child, str) else node_text(child) for child in node.children)
+
+
 def render_html_node(node: HtmlNode | str) -> str:
     if isinstance(node, str):
         return node
 
     tag = node.tag
+    if tag == "figure" and "kg-bookmark-card" in node.attrs.get("class", "").split():
+        link = find_class(node, "kg-bookmark-container")
+        href = link.attrs.get("href", "").strip() if link is not None else ""
+        if href:
+            title = find_class(node, "kg-bookmark-title")
+            label = " ".join(node_text(title).split()) if title is not None else ""
+            label = label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+            return f"[{label}](<{href}>)\n\n" if label else f"<{href}>\n\n"
     content = render_html_children(node)
 
     if tag in {"root", "html", "body", "article", "section"}:

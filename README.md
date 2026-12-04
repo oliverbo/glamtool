@@ -423,7 +423,9 @@ Feature and embedded images use normalized names such as `feature.jpg` and
 `image-002.png`, with extensions determined from the response Content-Type. Repeated
 URLs are downloaded once per post. Responsive image variants are also saved and listed
 in `images.json`; Markdown displays the image's primary source. Captions and alternative
-text are retained, and YouTube embeds remain links. Videos and linked pages are not downloaded.
+text are retained, and YouTube embeds remain links. Ghost bookmark cards (including
+Bandcamp links) render as a single title link; their preview images remain in the image
+backup without cluttering the Markdown. Videos and linked pages are not downloaded.
 
 Existing post folders are refreshed in place: their previous contents are deleted and
 replaced after the new export and all images are ready. Failed downloads preserve the
