@@ -346,3 +346,34 @@ def test_sanity_reports_api_errors_to_stderr(monkeypatch):
     assert result.stdout == ""
     assert "Ghost API call failed:" in result.stderr
     assert "Connection failed" in result.stderr
+
+
+@pytest.mark.parametrize("url", [
+    "https://theobleak.bandcamp.com/track/finest-work?ref=glamglare.com",
+    "https://example.com/article",
+])
+def test_bookmark_card_renders_only_title_link(url):
+    html = f'''<p>Before</p><figure class="kg-card kg-bookmark-card">
+    <a class="kg-bookmark-container" href="{url}">
+      <div class="kg-bookmark-content">
+        <div class="kg-bookmark-title">Finest Work, by Theo Bleak</div>
+        <div class="kg-bookmark-description">from the album Bargaining</div>
+        <div class="kg-bookmark-metadata"><img class="kg-bookmark-icon" src="icon.jpg">
+          <span>Theo Bleak</span><span>zimmerman-dev</span></div>
+      </div><div class="kg-bookmark-thumbnail"><img src="thumbnail.jpg"></div>
+    </a></figure><p>After</p>'''
+    assert cli.html_to_markdown(html) == (
+        f"Before\n\n[Finest Work, by Theo Bleak](<{url}>)\n\nAfter")
+
+
+def test_bookmark_without_title_uses_url():
+    assert cli.html_to_markdown(
+        '<figure class="kg-bookmark-card"><a class="kg-bookmark-container" '
+        'href="https://example.com/track"><img src="cover.jpg"></a></figure>'
+    ) == "<https://example.com/track>"
+
+
+def test_ordinary_linked_image_is_preserved():
+    assert cli.html_to_markdown(
+        '<a href="https://example.com"><img src="cover.jpg" alt="Cover"></a>'
+    ) == '[![Cover](cover.jpg)](https://example.com)'
