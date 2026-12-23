@@ -101,6 +101,15 @@ def node_text(node: HtmlNode) -> str:
     return "".join(child if isinstance(child, str) else node_text(child) for child in node.children)
 
 
+def wrap_inline(content: str, prefix: str, suffix: str) -> str:
+    """Keep boundary whitespace outside Markdown inline delimiters."""
+    if not content.strip():
+        return content
+    leading = content[:len(content) - len(content.lstrip())]
+    trailing = content[len(content.rstrip()):]
+    return f"{leading}{prefix}{content.strip()}{suffix}{trailing}"
+
+
 def render_html_node(node: HtmlNode | str) -> str:
     if isinstance(node, str):
         return node
@@ -123,9 +132,9 @@ def render_html_node(node: HtmlNode | str) -> str:
     if tag in {"p", "div", "figure"}:
         return f"{content.strip()}\n\n" if content.strip() else ""
     if tag in {"strong", "b"}:
-        return f"**{content.strip()}**"
+        return wrap_inline(content, "**", "**")
     if tag in {"em", "i"}:
-        return f"*{content.strip()}*"
+        return wrap_inline(content, "*", "*")
     if tag == "br":
         return "\n"
     if tag == "hr":
@@ -139,8 +148,9 @@ def render_html_node(node: HtmlNode | str) -> str:
         return f"{quoted}\n\n" if quoted else ""
     if tag == "a":
         href = node.attrs.get("href", "").strip()
-        label = content.strip() or href
-        return f"[{label}]({href})" if href else label
+        if not href:
+            return content
+        return wrap_inline(content, "[", f"]({href})") if content.strip() else f"{content}[{href}]({href})"
     if tag in {"iframe", "embed"}:
         src = node.attrs.get("src", "").strip()
         return f"\n{normalize_youtube_url(src)}\n\n" if src else ""

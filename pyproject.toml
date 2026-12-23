@@ -1,14 +1,14 @@
 [project]
 name = "glamtool"
-version = "0.1.0"
+version = "0.2.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
-    "pyjwt>=2.10.1",
-    "pydantic-settings>=2.13.1",
-    "python-dotenv>=1.2.1",
+    "pyjwt>=2.15.0",
+    "pydantic-settings>=2.14.2",
+    "python-dotenv>=1.2.2",
     "rich>=14.3.3",
     "typer>=0.24.0",
     "writer-md",
@@ -16,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 glamtool = "glamtool.cli:main"
+glamtool-backup = "glamtool.backup:main"
 
 [dependency-groups]
 dev = [
@@ -24,7 +25,14 @@ dev = [
 
 [tool.uv.sources]
 # Pin shared Markdown behavior so upgrades remain explicit and reviewable.
-writer-md = { git = "https://github.com/oliverbo/writer-md", tag = "v0.1.0" }
+writer-md = { git = "https://github.com/oliverbo/writer-md", tag = "v0.2.0" }
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["glamtool*"]

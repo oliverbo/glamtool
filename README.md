@@ -432,3 +432,64 @@ replaced after the new export and all images are ready. Failed downloads preserv
 existing backup. The status summary includes how many posts were overwritten. Failed posts leave no partial backup; other selected
 posts continue, and any failure produces a nonzero exit status. Fewer available posts
 than requested (including no matches) is a successful result.
+
+### Incremental tag backups: `glamtool-backup`
+
+`glamtool-backup` is installed alongside `glamtool`; no separate package is needed.
+For an existing installation, refresh it with `uv tool install --force --editable .`.
+From the repository, use `uv run glamtool-backup`.
+
+Create `~/.glamtool-backup` as a TOML file:
+
+```toml
+backup_root = "~/Backups/ghost"
+
+[tags.song-pick]
+
+[tags.review]
+directory = "~/Documents/review-archive"
+```
+
+Run one configured tag or every configured tag:
+
+```bash
+glamtool-backup song-pick
+glamtool-backup review
+glamtool-backup --all
+glamtool-backup --config ~/another-backup.toml --all
+```
+
+The example writes Song Picks to `~/Backups/ghost/song-pick/YEAR/DATE-TITLE/`
+and reviews to `~/Documents/review-archive/YEAR/DATE-TITLE/`. Each post contains
+`post.md`, local images, and `images.json`, using the existing full-post exporter.
+Directory overrides replace the tag directory; the year is always appended.
+Paths support `~`; relative paths are relative to the configuration file.
+Configured tag destinations must not overlap.
+
+The first run exports all published matching posts available through the Content API.
+Later runs read the publication dates from existing `YEAR/*/post.md` files and
+restart from the latest backed-up day, inclusively. That day is refreshed to catch
+additional posts published on the same day. There is no one-post default or fixed
+post limit for this command.
+
+Each tag stops at the first failed post, preserving the date boundary needed to
+retry on the next run. Completed posts remain available, and failed downloads
+preserve an existing export. With `--all`, other tags still run; any failure returns
+a nonzero exit status. Run only one backup process per destination at a time.
+
+Credentials use the same `GHOST_URL` and `GHOST_CONTENT_KEY` environment variables
+as glamtool, or a `.env` file in the current working directory. When scheduling the
+command, set those variables or run it from the directory containing `.env`.
+The backup configuration contains only tags and destinations.
+
+Incremental runs do not discover edits to older posts or newly backdated posts.
+For an occasional full refresh, use a temporary configuration pointing to an empty
+backup root, verify the result, then switch to that root. Removing a Ghost post
+does not delete its local backup. Posts with multiple configured tags are backed
+up independently in each tag's directory.
+
+Optional shortcut in `~/.zshrc`:
+
+```bash
+backup-song-pick() { glamtool-backup song-pick; }
+```

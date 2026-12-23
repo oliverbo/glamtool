@@ -377,3 +377,29 @@ def test_ordinary_linked_image_is_preserved():
     assert cli.html_to_markdown(
         '<a href="https://example.com"><img src="cover.jpg" alt="Cover"></a>'
     ) == '[![Cover](cover.jpg)](https://example.com)'
+
+
+@pytest.mark.parametrize('tag,marker', [('em', '*'), ('i', '*'), ('strong', '**'), ('b', '**')])
+def test_inline_formatting_preserves_boundary_spaces(tag, marker):
+    assert cli.html_to_markdown(f'<p>Before<{tag}> middle </{tag}>after.</p>') == (
+        f'Before {marker}middle{marker} after.'
+    )
+    assert cli.html_to_markdown(f'<p>Before<{tag}> </{tag}>after.</p>') == 'Before after.'
+
+
+def test_links_preserve_boundary_spaces_and_nested_formatting():
+    assert cli.html_to_markdown(
+        '<p>Before<a href="https://example.com"><em> middle </em></a>after.</p>'
+    ) == 'Before [*middle*](https://example.com) after.'
+    assert cli.html_to_markdown('<p>Before<a> middle </a>after.</p>') == 'Before middle after.'
+
+
+def test_adjacent_playlist_links_preserve_spaces_without_adding_before_punctuation():
+    assert cli.html_to_markdown(
+        '<p><em>Listen on </em><a href="https://spotify.com"><em>Spotify</em></a>'
+        '<em>, </em><a href="https://apple.com"><em>Apple Music</em></a>'
+        '<em>, or </em><a href="https://youtube.com"><em>YouTube</em></a><em>.</em></p>'
+    ) == (
+        '*Listen on* [*Spotify*](https://spotify.com)*,* '
+        '[*Apple Music*](https://apple.com)*, or* [*YouTube*](https://youtube.com)*.*'
+    )

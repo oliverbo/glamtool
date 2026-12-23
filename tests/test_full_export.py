@@ -231,3 +231,16 @@ def test_bookmark_backup_keeps_images_but_markdown_has_clean_link(post, tmp_path
     assert '[Finest Work, by Theo Bleak](<https://theobleak.bandcamp.com/track/finest-work>)' in text
     assert '![' not in text
     assert len(list((result.path / "images").iterdir())) == 2
+
+
+def test_full_export_preserves_spaces_between_italic_text_and_links(post, tmp_path):
+    post = replace(post, feature_image=None, html=(
+        '<p><em>Listen on </em><a href="https://spotify.com"><em>Spotify</em></a>'
+        '<em>, or </em><a href="https://youtube.com"><em>YouTube</em></a><em>.</em></p>'
+    ))
+    with httpx.Client() as client:
+        folder = export_post(post, tmp_path, client).path
+    assert (folder / 'post.md').read_text().endswith(
+        '*Listen on* [*Spotify*](https://spotify.com)*, or* '
+        '[*YouTube*](https://youtube.com)*.*\n'
+    )
